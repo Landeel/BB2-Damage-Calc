@@ -39,7 +39,7 @@
   function loadTrainerMon(n, t, k) {
     const m = t.team[k], e = speciesEntry(m.s), s = state.sides[n];
     const lv = Math.max(1, m.lv + levelShift(t));
-    s.species = m.s; s.level = lv; s.statLevel = lv !== m.lv ? m.lv : null; s.nature = m.nat || "Hardy"; s.item = m.item || ""; s.status = ""; s.hpPct = 100;
+    s.species = m.s; s.level = lv; s.listedLevel = lv !== m.lv ? m.lv : null; s.nature = m.nat || "Hardy"; s.item = m.item || ""; s.status = ""; s.hpPct = 100;
     s.ability = e ? (m.ab >= 1 && m.ab <= 3 && e.abilities[m.ab - 1]) || e.abilities.find(Boolean) || "" : "";
     s.ivs = m.ivs ? m.ivs.slice() : [0, 1, 2, 3, 4, 5].map(() => m.iv);
     s.evs = m.evs ? m.evs.slice() : [0, 0, 0, 0, 0, 0]; s.boosts = [0, 0, 0, 0, 0, 0];
@@ -64,17 +64,6 @@
   }
 
   /* ---------- building engine objects ---------- */
-  /** Set the battle level without recalculating stats, and keep it that way through the engine's clones. */
-  function keepStats(p, level) {
-    const raw = { ...p.rawStats }, types = p.types.slice(), name = p.name;
-    p.level = level;
-    p.clone = function () {
-      const c = calc.Pokemon.prototype.clone.call(this);
-      c.rawStats = { ...raw }; c.stats = { ...this.stats }; c.level = level; c.types = types.slice(); c.name = name;
-      c.originalCurHP = this.originalCurHP; c.clone = this.clone;
-      return c;
-    };
-  }
   function makePokemon(st) {
     const e = speciesEntry(st.species);
     if (!e) return null;
@@ -90,14 +79,9 @@
       boosts: Object.fromEntries(STATS.slice(1).map((k, i) => [k, st.boosts[i + 1]])),
       abilityOn: st.abilityOn, overrides,
     };
-    // In Easy/Challenge Mode the game changes a trainer Pokémon's level but keeps the stats of its
-    // original level: build it at that level, then raise only the level the damage formula uses.
-    const statLevel = st.statLevel && st.statLevel !== st.level ? st.statLevel : null;
-    if (statLevel) opts.level = statLevel;
     const p = new calc.Pokemon(gen, tmpl || e.name, opts);
     p.types = e.types.slice(); p.species.types = e.types.slice();
     p.name = e.name;
-    if (statLevel) keepStats(p, st.level);
     p.originalCurHP = Math.max(1, Math.round((p.maxHP() * st.hpPct) / 100));
     return p;
   }
@@ -237,7 +221,7 @@
       s.species = e.name; s.ability = e.abilities.find(Boolean) || "";
     } else s.ability = g("ability").value;
     const newLevel = num(g("level"), 1, 100, 50);
-    if (newLevel !== s.level || s.species !== prevSpecies) s.statLevel = null;
+    if (newLevel !== s.level || s.species !== prevSpecies) s.listedLevel = null;
     s.level = newLevel; s.nature = g("nature").value; s.status = g("status").value;
     s.hpPct = num(g("hp"), 1, 100, 100); s.item = g("item").value.trim(); s.abilityOn = g("abilityOn").checked;
     for (let i = 0; i < 6; i++) {
@@ -277,8 +261,9 @@
       g("evleft").textContent = left >= 0 ? `${left} EVs left` : `${-left} EVs over the 510 limit`;
       g("evleft").classList.toggle("bad", left < 0);
       g("hpabs").textContent = p ? `${p.originalCurHP}/${p.maxHP()} HP` : "";
-      const sl = state.sides[n].statLevel, lvl = state.sides[n].level;
-      g("lvnote").textContent = sl && sl !== lvl ? `${lvl > sl ? "+" : ""}${lvl - sl} for ${lvl > sl ? "Challenge" : "Easy"} Mode · stats of Lv ${sl}` : "";
+      // Boundless Black 2 gives Easy/Challenge Mode trainer Pokémon full stats at the adjusted level.
+      const sl = state.sides[n].listedLevel, lvl = state.sides[n].level;
+      g("lvnote").textContent = sl && sl !== lvl ? `${lvl > sl ? "+" : ""}${lvl - sl} for ${lvl > sl ? "Challenge" : "Easy"} Mode (listed Lv ${sl})` : "";
       for (let k = 0; k < 4; k++) {
         const m = movesByName.get((state.sides[n].moves[k] || "").toLowerCase()), info = g("mvinfo" + k), hs = g("hits" + k);
         const typed = state.sides[n].moves[k];

@@ -18,8 +18,8 @@ A damage calculator for the Pokémon Black 2 ROM hack **Boundless Black 2**, in 
   and Cynthia) get natures, IVs and EVs from the hack's extra trainer data: one 16-byte record per Pokémon in files appended
   to the trainer-team archive, with the list of those trainers kept in the ARM9 binary.
 - **Difficulty:** pick Easy, Normal or Challenge Mode. As in the game, trainers' levels go up (Challenge) or down (Easy) by
-  the amount the game sets for the map where you fight them (zone header, top 3 bits of the u16 at 0x22), and their
-  stats stay those of the original level. Battle places come from the map NPCs and the maps' trainer-battle scripts.
+  the amount the game sets for the map where you fight them (zone header, top 3 bits of the u16 at 0x22), and (unlike
+  the original Black 2) they get the full stats of the new level. Battle places come from the map NPCs and the maps' trainer-battle scripts.
 - **Your team:** "Load your save" reads your party from your `.dsv` / `.sav` (with the BB2 Save Editor's reader, in
   `js/save/`), right in the page. Click a Pokémon to load its level, nature, ability, item, IVs, EVs and moves. The
   team is only kept while the page is open: loading another save replaces it, and Clear or a reload removes it.
