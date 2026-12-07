@@ -42,6 +42,12 @@ main { flex: 1; width: 100%; max-width: 1440px; margin: 0 auto; padding: 16px; }
 
 .cols { display: grid; grid-template-columns: minmax(0, 1fr) 300px minmax(0, 1fr); gap: 14px; align-items: start; }
 .panel { background: var(--section); border: 1px solid var(--line-2); border-radius: var(--radius); padding: 14px; }
+.trainer-pick { margin-bottom: 10px; }
+.trainer-pick input { width: 100%; }
+.team { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.team-mon { padding: 4px 8px; font-size: 12px; }
+.team-mon small { color: var(--muted); }
+.team-mon.on { background: var(--sel); border-color: var(--ice); }
 .mon-head { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
 .sprite { width: 80px; height: 80px; image-rendering: pixelated; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; flex: none; }
 .mon-id { flex: 1; min-width: 0; }

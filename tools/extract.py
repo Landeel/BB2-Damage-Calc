@@ -7,6 +7,7 @@ Only names and numbers are written (stats, types, abilities, move power/type/cat
 """
 import json
 import os
+import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -14,11 +15,63 @@ EDITOR_SRC = os.environ.get("BB2_EDITOR_SRC", os.path.join(HERE, "..", "..", "BB
 sys.path.insert(0, EDITOR_SRC)
 
 from gamedata import GameData, MOVES_NARC  # noqa: E402
-from rom import NDSRom  # noqa: E402
+from rom import NDSRom, parse_narc  # noqa: E402
+sys.path.insert(0, HERE)
+import gen5text  # noqa: E402
 
 TYPES = ["Normal", "Fighting", "Flying", "Poison", "Ground", "Rock", "Bug", "Ghost", "Steel", "Fire",
          "Water", "Grass", "Electric", "Psychic", "Ice", "Dragon", "Dark", "Fairy"]
 CATEGORY = ["Status", "Physical", "Special"]
+TRAINER_DATA, TRAINER_TEAMS, TXT_TRAINER_NAMES, TXT_TRAINER_CLASSES = "a/0/9/1", "a/0/9/2", 382, 383
+
+# Black 2's difficulty copies (same layout in Boundless Black 2; ids as listed by the Universal Pokemon
+# Randomizer). Gym Leaders: Normal, Challenge Mode. Elite Four / Champion: Normal, Challenge Mode,
+# Rematch, Rematch (Challenge Mode).
+LEADERS = [(156, 764), (157, 765), (154, 766), (153, 767), (158, 768), (155, 769), (159, 770), (160, 771)]
+ELITE = [(38, 772, 143, 777), (40, 773, 145, 778), (41, 775, 146, 780), (39, 774, 144, 779), (341, 776, 536, 781)]
+MODE_LABELS = {}
+for normal, challenge in LEADERS:
+    MODE_LABELS[normal], MODE_LABELS[challenge] = "Normal", "Challenge Mode"
+for a, b, c, d in ELITE:
+    MODE_LABELS.update({a: "Normal", b: "Challenge Mode", c: "Rematch", d: "Rematch, Challenge Mode"})
+
+
+def trainers(gd, rom, species_name_of):
+    texts = parse_narc(rom.file("a/0/0/2"))
+    names = gen5text.lines(texts[TXT_TRAINER_NAMES])
+    classes = gen5text.lines(texts[TXT_TRAINER_CLASSES])
+    tdata, tteams = parse_narc(rom.file(TRAINER_DATA)), parse_narc(rom.file(TRAINER_TEAMS))
+    out = []
+    for i in range(1, min(len(tdata), len(tteams), len(names))):
+        d, raw, name = tdata[i], tteams[i], names[i].strip()
+        if len(d) < 4 or not d[3] or not name or name == "--":
+            continue
+        flags, size = d[0], 8 + (2 if d[0] & 2 else 0) + (8 if d[0] & 1 else 0)
+        team, diff = [], 0
+        for k in range(d[3]):
+            b = raw[k * size:(k + 1) * size]
+            if len(b) < 8:
+                break
+            diff = max(diff, b[0])
+            level, sp, form = struct.unpack_from("<HHH", b, 2)
+            sp &= 0x7FF
+            o, item, moves = 8, 0, []
+            if flags & 2:
+                item = struct.unpack_from("<H", b, o)[0]
+                o += 2
+            if flags & 1:
+                moves = [gd.move_name(m) for m in struct.unpack_from("<4H", b, o) if m]
+            mon_name = species_name_of(sp, form)
+            if not mon_name:
+                continue
+            team.append({"s": mon_name, "lv": level, "ab": b[1] >> 4, "iv": b[0] * 31 // 255,
+                         "item": clean(gd.item_name(item)) if item else "", "moves": [clean(m) for m in moves]})
+        if not team:
+            continue
+        cls = classes[d[1]].strip() if d[1] < len(classes) else ""
+        out.append({"id": i, "cls": cls, "name": name, "mode": MODE_LABELS.get(i, ""), "iv": diff * 31 // 255,
+                    "double": d[2] != 0, "team": team})
+    return out
 
 
 def clean(s):
@@ -67,9 +120,15 @@ def main():
                       "prio": d[6] - 256 if d[6] > 127 else d[6],
                       "hits": [hits & 15, hits >> 4] if hits else None})
 
+    names_by_key = {(e["sp"], e["form"]): e["name"] for e in species}
+
+    def species_name_of(sp, form):
+        return names_by_key.get((sp, form)) or names_by_key.get((sp, 0))
+    trainer_list = trainers(gd, rom, species_name_of)
+
     items = sorted({clean(n) for i, n in enumerate(gd.items) if i and n and n not in ("???", "None")})
     abilities = sorted({clean(n) for i, n in enumerate(gd.abilities) if i and n and n != "--" and not n.startswith("#")})
-    out = {"species": species, "moves": moves, "items": items, "abilities": abilities,
+    out = {"species": species, "moves": moves, "items": items, "abilities": abilities, "trainers": trainer_list,
            "natures": [clean(n) for n in gd.natures]}
     path = os.path.join(HERE, "..", "data", "bb2data.js")
     with open(path, "w", encoding="utf-8", newline="\n") as fh:
@@ -77,8 +136,8 @@ def main():
         fh.write("window.BB2DATA = ")
         json.dump(out, fh, ensure_ascii=False, separators=(",", ":"))
         fh.write(";\n")
-    print("species/forms %d, moves %d, items %d, abilities %d -> %s"
-          % (len(species), len(moves), len(items), len(abilities), os.path.normpath(path)))
+    print("species/forms %d, moves %d, items %d, abilities %d, trainers %d -> %s"
+          % (len(species), len(moves), len(items), len(abilities), len(trainer_list), os.path.normpath(path)))
 
 
 if __name__ == "__main__":

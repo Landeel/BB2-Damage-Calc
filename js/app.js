@@ -22,6 +22,34 @@
 
   function speciesEntry(name) { return speciesByName.get(String(name).trim().toLowerCase()) || null; }
 
+  /* ---------- trainers ---------- */
+  const TRAINERS = D.trainers || [];
+  const trainerLabel = (t) => `${t.cls ? t.cls + " " : ""}${t.name}${t.mode ? " — " + t.mode : ""} · IVs ${t.iv}${t.double ? " · Double" : ""} (#${t.id})`;
+  const trainerByLabel = new Map(TRAINERS.map((t) => [trainerLabel(t).toLowerCase(), t]));
+  const trainerById = new Map(TRAINERS.map((t) => [t.id, t]));
+  function loadTrainerMon(n, t, k) {
+    const m = t.team[k], e = speciesEntry(m.s), s = state.sides[n];
+    s.species = m.s; s.level = m.lv; s.nature = "Hardy"; s.item = m.item || ""; s.status = ""; s.hpPct = 100;
+    s.ability = e ? (m.ab >= 1 && m.ab <= 3 && e.abilities[m.ab - 1]) || e.abilities.find(Boolean) || "" : "";
+    s.ivs = [0, 1, 2, 3, 4, 5].map(() => m.iv); s.evs = [0, 0, 0, 0, 0, 0]; s.boosts = [0, 0, 0, 0, 0, 0];
+    s.moves = [0, 1, 2, 3].map((i) => m.moves[i] || ""); s.crit = [false, false, false, false]; s.hits = [0, 0, 0, 0];
+    s.trainer = t.id; s.trainerMon = k;
+  }
+  function renderTeam(n) {
+    const s = state.sides[n], t = trainerById.get(s.trainer), box = $(`s${n}-team`);
+    $(`s${n}-trainer`).value = t ? trainerLabel(t) : "";
+    box.innerHTML = "";
+    if (!t) return;
+    t.team.forEach((m, k) => {
+      const b = document.createElement("button");
+      b.className = "team-mon" + (s.trainerMon === k && s.species === m.s ? " on" : "");
+      b.innerHTML = `${esc(m.s)} <small>Lv ${m.lv}</small>`;
+      b.title = [m.item && "@ " + m.item, m.moves.join(" / ")].filter(Boolean).join(" · ");
+      b.onclick = () => { loadTrainerMon(n, t, k); fillSide(n); run(); };
+      box.appendChild(b);
+    });
+  }
+
   /* ---------- building engine objects ---------- */
   function makePokemon(st) {
     const e = speciesEntry(st.species);
@@ -90,6 +118,10 @@
   function sideHTML(n) {
     const opt = (v, t) => `<option value="${esc(v)}">${esc(t)}</option>`;
     return `
+      <div class="trainer-pick">
+        <input id="s${n}-trainer" list="trainerList" spellcheck="false" autocomplete="off" placeholder="Load a trainer's team… (type a name)" aria-label="Trainer">
+        <div class="team" id="s${n}-team"></div>
+      </div>
       <div class="mon-head">
         <img class="sprite" id="s${n}-sprite" alt="">
         <div class="mon-id">
@@ -155,6 +187,7 @@
       if (i) g("boost" + i).value = s.boosts[i];
     }
     for (let k = 0; k < 4; k++) { g("move" + k).value = s.moves[k] || ""; g("crit" + k).checked = s.crit[k]; }
+    renderTeam(n);
   }
 
   function readSide(n) {
@@ -261,17 +294,28 @@
     $("speciesList").innerHTML = D.species.map((s) => `<option value="${esc(s.name)}">`).join("");
     $("moveList").innerHTML = D.moves.filter((m) => m.cat !== "Status" || m.bp).map((m) => `<option value="${esc(m.name)}">${esc(m.type)} · ${m.cat === "Status" ? "Status" : m.bp}</option>`).join("");
     $("itemList").innerHTML = D.items.map((i) => `<option value="${esc(i)}">`).join("");
+    $("trainerList").innerHTML = TRAINERS.map((t) => `<option value="${esc(trainerLabel(t))}">${esc(t.team.map((m) => m.s).join(", "))}</option>`).join("");
     for (let n = 0; n < 2; n++) {
       const el = $(`side${n}`);
       el.insertAdjacentHTML("beforeend", sideHTML(n));
       fillSide(n);
       el.addEventListener("change", (e) => {
+        if (e.target.id === `s${n}-trainer`) {
+          const t = trainerByLabel.get(e.target.value.trim().toLowerCase());
+          if (t) { loadTrainerMon(n, t, 0); fillSide(n); run(); }
+          return;
+        }
         readSide(n);
         if (e.target.id === `s${n}-species`) fillSide(n);
         if (e.target.id.startsWith(`s${n}-move`)) { const k = +e.target.id.slice(-1); state.sel = [n, k]; }
         run();
       });
       el.addEventListener("input", (e) => {
+        if (e.target.id === `s${n}-trainer`) {
+          const t = trainerByLabel.get(e.target.value.trim().toLowerCase());
+          if (t && state.sides[n].trainer !== t.id) { loadTrainerMon(n, t, 0); fillSide(n); run(); }
+          return;
+        }
         if (e.target.type === "number") { readSide(n); run(); }
         if (e.target.id === `s${n}-species` && speciesEntry(e.target.value)) { readSide(n); fillSide(n); run(); }
       });

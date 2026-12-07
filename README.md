@@ -11,6 +11,9 @@ A damage calculator for the Pokémon Black 2 ROM hack **Boundless Black 2**, in 
 - **Battle rules:** the [Smogon damage calc](https://github.com/smogon/damage-calc) engine (MIT licence, in
   `vendor/`) with Gen 9 mechanics: Fairy type, abilities, items, weather, terrain, screens, crits and more.
   Hack-only abilities and items have no special effect in the calculation.
+- **Trainer teams:** all 1,133 trainers from the ROM, with their difficulty next to the name: Normal or Challenge
+  Mode (and Rematch) for Gym Leaders, the Elite Four and the Champion, plus each trainer's IVs. Pick a trainer, then
+  click a team member to load its level, ability, item, moves and IVs.
 - Forms and Megas (Mega Charizard X, White Kyurem, Hisuian Samurott, …), level, nature, IVs/EVs, boosts,
   status, current HP, multi-hit moves, double battles, and a swap button.
 
