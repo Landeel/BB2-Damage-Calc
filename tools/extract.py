@@ -93,7 +93,7 @@ def main():
             abil.append(clean(n) if n and n != "--" else "")
         return {"sp": sp, "form": form, "name": clean(name),
                 "bs": [b[0], b[1], b[2], b[4], b[5], b[3]],  # HP, Atk, Def, SpA, SpD, Spe
-                "types": t if t[0] != t[1] else t[:1], "abilities": abil}
+                "types": t if t[0] != t[1] else t[:1], "abilities": abil, "gr": p.growth}
 
     species = []
     for sp in gd.species_ids():
@@ -129,7 +129,10 @@ def main():
     items = sorted({clean(n) for i, n in enumerate(gd.items) if i and n and n not in ("???", "None")})
     abilities = sorted({clean(n) for i, n in enumerate(gd.abilities) if i and n and n != "--" and not n.startswith("#")})
     out = {"species": species, "moves": moves, "items": items, "abilities": abilities, "trainers": trainer_list,
-           "natures": [clean(n) for n in gd.natures]}
+           "natures": [clean(n) for n in gd.natures],
+           # by ROM id, to read Pokemon from a save file
+           "itemNames": [clean(n) if n else "" for n in gd.items],
+           "abilityNames": [clean(n) if n and n != "--" else "" for n in gd.abilities]}
     path = os.path.join(HERE, "..", "data", "bb2data.js")
     with open(path, "w", encoding="utf-8", newline="\n") as fh:
         fh.write("// Boundless Black 2 data, extracted from the ROM by tools/extract.py. Names and numbers only.\n")

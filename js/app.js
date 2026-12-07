@@ -33,12 +33,13 @@
     s.ability = e ? (m.ab >= 1 && m.ab <= 3 && e.abilities[m.ab - 1]) || e.abilities.find(Boolean) || "" : "";
     s.ivs = [0, 1, 2, 3, 4, 5].map(() => m.iv); s.evs = [0, 0, 0, 0, 0, 0]; s.boosts = [0, 0, 0, 0, 0, 0];
     s.moves = [0, 1, 2, 3].map((i) => m.moves[i] || ""); s.crit = [false, false, false, false]; s.hits = [0, 0, 0, 0];
-    s.trainer = t.id; s.trainerMon = k;
+    s.trainer = t.id; s.trainerMon = k; s.fromSave = null;
   }
   function renderTeam(n) {
     const s = state.sides[n], t = trainerById.get(s.trainer), box = $(`s${n}-team`);
     $(`s${n}-trainer`).value = t ? trainerLabel(t) : "";
     box.innerHTML = "";
+    if (BB2C.renderMyTeam) BB2C.renderMyTeam(n);
     if (!t) return;
     t.team.forEach((m, k) => {
       const b = document.createElement("button");
@@ -121,6 +122,7 @@
       <div class="trainer-pick">
         <input id="s${n}-trainer" list="trainerList" spellcheck="false" autocomplete="off" placeholder="Load a trainer's team… (type a name)" aria-label="Trainer">
         <div class="team" id="s${n}-team"></div>
+        <div class="team myteam" id="s${n}-myteam" hidden></div>
       </div>
       <div class="mon-head">
         <img class="sprite" id="s${n}-sprite" alt="">
@@ -173,7 +175,14 @@
     g("types").innerHTML = e ? e.types.map((t) => `<span class="type t-${t.toLowerCase()}">${t}</span>`).join("") : "";
     g("note").textContent = !e ? "Pick a Pokémon from the list." : e.sd ? "" : "Not in Showdown's data: its own abilities/moves may have no special effects here.";
     const sp = g("sprite"), url = spriteURL(e);
-    sp.hidden = !url; if (url && sp.getAttribute("src") !== url) { sp.src = url; sp.onerror = () => (sp.hidden = true); }
+    // Showdown's Gen 5 sprites stop at Gen 5 Pokémon; newer ones fall back to its dex pictures.
+    if (sp.dataset.want !== url) {
+      sp.dataset.want = url; sp.hidden = !url; sp.removeAttribute("src");
+      if (url) {
+        sp.onerror = () => { if (sp.src.includes("/gen5/")) sp.src = url.replace("/gen5/", "/dex/"); else sp.hidden = true; };
+        sp.src = url;
+      }
+    }
     g("level").value = s.level; g("nature").value = s.nature; g("status").value = s.status; g("hp").value = s.hpPct;
     g("item").value = s.item; g("abilityOn").checked = s.abilityOn;
     const own = e ? [...new Set(e.abilities.filter(Boolean))] : [];
@@ -327,6 +336,6 @@
     run();
   }
 
-  window.BB2C.app = { state, run, makePokemon, makeMove, speciesEntry };
+  window.BB2C.app = { state, run, fillSide, makePokemon, makeMove, speciesEntry };
   init();
 })();

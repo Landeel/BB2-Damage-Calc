@@ -47,6 +47,15 @@ main { flex: 1; width: 100%; max-width: 1440px; margin: 0 auto; padding: 16px; }
 .team { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 .team-mon { padding: 4px 8px; font-size: 12px; }
 .team-mon small { color: var(--muted); }
+.filebtn { font: inherit; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 7px 12px; cursor: pointer; white-space: nowrap; }
+.filebtn.primary { background: var(--ice); color: var(--ice-ink); border-color: var(--ice); font-weight: 600; }
+.filebtn.primary:hover { background: #c4e6ff; }
+.filebtn input { display: none; }
+.save-state { font-size: 12px; color: var(--muted); }
+.save-state.good { color: var(--ok); } .save-state.bad { color: var(--bad); }
+.myteam { padding-top: 6px; border-top: 1px dashed var(--line); align-items: center; }
+.myteam-label { font-size: 11px; color: var(--ok); text-transform: uppercase; letter-spacing: .06em; font-weight: 700; margin-right: 2px; }
+.team-mon.mine { border-color: rgba(143, 227, 166, .45); }
 .team-mon.on { background: var(--sel); border-color: var(--ice); }
 .mon-head { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
 .sprite { width: 80px; height: 80px; image-rendering: pixelated; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; flex: none; }
