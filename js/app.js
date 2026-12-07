@@ -132,9 +132,9 @@
     const opt = (v, t) => `<option value="${esc(v)}">${esc(t)}</option>`;
     return `
       <div class="trainer-pick">
-        ${n === 0 ? `<div class="team myteam top" id="s${n}-myteam" hidden></div>` : ""}
         <input id="s${n}-trainer" list="trainerList" spellcheck="false" autocomplete="off" placeholder="Load a trainer's team… (type a name)" aria-label="Trainer">
         <div class="team" id="s${n}-team"></div>
+        ${n === 0 ? `<div class="team myteam" id="s${n}-myteam" hidden></div>` : ""}
       </div>
       <div class="mon-head">
         <img class="sprite" id="s${n}-sprite" alt="">
