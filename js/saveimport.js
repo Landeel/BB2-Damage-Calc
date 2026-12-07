@@ -51,6 +51,8 @@
   async function loadSave(file) {
     const status = $("saveState");
     try {
+      if (!D.abilityNames || !D.itemNames || !BB2.BB2Save)
+        throw new Error("your browser still has part of an older version of this page. Reload the page (Ctrl+F5, or pull down to refresh on a phone) and load the save again.");
       const bytes = new Uint8Array(await file.arrayBuffer());
       const save = new BB2.BB2Save(bytes, file.name);
       const sets = save.getParty().filter((pk) => !pk.isEmpty && !pk.isEgg).map(toSet).filter(Boolean);
