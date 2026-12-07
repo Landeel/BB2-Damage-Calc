@@ -24,7 +24,8 @@
 
   /* ---------- trainers ---------- */
   const TRAINERS = D.trainers || [];
-  const trainerLabel = (t) => `${t.cls ? t.cls + " " : ""}${t.name}${t.mode ? " — " + t.mode : ""}${t.place ? " · " + t.place : ""} · IVs ${t.iv}${t.double ? " · Double" : ""} (#${t.id})`;
+  const hasSets = (t) => t.team.some((m) => m.evs);
+  const trainerLabel = (t) => `${t.cls ? t.cls + " " : ""}${t.name}${t.mode ? " — " + t.mode : ""}${t.place ? " · " + t.place : ""} · IVs ${hasSets(t) ? "set" : t.iv}${hasSets(t) ? " · natures & EVs" : ""}${t.double ? " · Double" : ""} (#${t.id})`;
   /** Levels the game adds (Challenge Mode) or takes away (Easy Mode) for where this trainer is fought.
       A trainer's own "Challenge Mode" copy is only used in Challenge Mode, so it always gets the bonus. */
   function levelShift(t) {
@@ -38,9 +39,10 @@
   function loadTrainerMon(n, t, k) {
     const m = t.team[k], e = speciesEntry(m.s), s = state.sides[n];
     const lv = Math.max(1, m.lv + levelShift(t));
-    s.species = m.s; s.level = lv; s.statLevel = lv !== m.lv ? m.lv : null; s.nature = "Hardy"; s.item = m.item || ""; s.status = ""; s.hpPct = 100;
+    s.species = m.s; s.level = lv; s.statLevel = lv !== m.lv ? m.lv : null; s.nature = m.nat || "Hardy"; s.item = m.item || ""; s.status = ""; s.hpPct = 100;
     s.ability = e ? (m.ab >= 1 && m.ab <= 3 && e.abilities[m.ab - 1]) || e.abilities.find(Boolean) || "" : "";
-    s.ivs = [0, 1, 2, 3, 4, 5].map(() => m.iv); s.evs = [0, 0, 0, 0, 0, 0]; s.boosts = [0, 0, 0, 0, 0, 0];
+    s.ivs = m.ivs ? m.ivs.slice() : [0, 1, 2, 3, 4, 5].map(() => m.iv);
+    s.evs = m.evs ? m.evs.slice() : [0, 0, 0, 0, 0, 0]; s.boosts = [0, 0, 0, 0, 0, 0];
     s.moves = [0, 1, 2, 3].map((i) => m.moves[i] || ""); s.crit = [false, false, false, false]; s.hits = [0, 0, 0, 0];
     s.trainer = t.id; s.trainerMon = k; s.fromSave = null;
   }
@@ -54,7 +56,8 @@
       const b = document.createElement("button");
       b.className = "team-mon" + (s.trainerMon === k && s.species === m.s ? " on" : "");
       b.innerHTML = `${esc(m.s)} <small>Lv ${Math.max(1, m.lv + levelShift(t))}</small>`;
-      b.title = [m.item && "@ " + m.item, m.moves.join(" / ")].filter(Boolean).join(" · ");
+      b.title = [m.nat && m.nat + " nature", m.evs && "EVs " + m.evs.map((v, i) => v && v + " " + ["HP", "Atk", "Def", "SpA", "SpD", "Spe"][i]).filter(Boolean).join(" / "),
+        m.item && "@ " + m.item, m.moves.join(" / ")].filter(Boolean).join(" · ");
       b.onclick = () => { loadTrainerMon(n, t, k); fillSide(n); run(); };
       box.appendChild(b);
     });

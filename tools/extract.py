@@ -93,12 +93,48 @@ def trainer_locations(rom):
     return out
 
 
+def trainer_overrides(rom, tdata, tteams):
+    """{trainer id: [record or None per party slot]} from Boundless Black 2's extra trainer data.
+
+    The hack appends one file per listed trainer to the trainer-team archive (after the normal
+    teams) and keeps the list of those trainer ids, ascending, in the ARM9 binary. Each Pokemon
+    has a 16-byte record: flags (7 = set nature, IVs and EVs; 0 = leave as is), nature, IVs x6,
+    EVs x6 (both HP, Atk, Def, Spe, SpA, SpD), 2 unused bytes."""
+    extra_first = len(tdata)
+    count = len(tteams) - extra_first
+    if count <= 0:
+        return {}
+    a9 = rom.arm9()
+    best = None
+    for off in range(0, len(a9) - count * 2, 2):
+        ids = struct.unpack_from("<%dH" % count, a9, off)
+        if ids[0] == 0 or any(b <= a for a, b in zip(ids, ids[1:])) or ids[-1] >= extra_first:
+            continue
+        fits = sum(1 for k, t in enumerate(ids)
+                   if len(tdata[t]) > 3 and len(tteams[extra_first + k]) == 16 * tdata[t][3])
+        if best is None or fits > best[0]:
+            best = (fits, ids)
+    if not best or best[0] < count // 2:
+        print("warning: the hack's trainer override table wasn't found")
+        return {}
+    out = {}
+    for k, t in enumerate(best[1]):
+        data, recs = tteams[extra_first + k], []
+        for j in range(0, len(data) - 15, 16):
+            rec = data[j:j + 16]
+            recs.append(None if not rec[0] else {"flags": rec[0], "nature": rec[1], "ivs": list(rec[2:8]), "evs": list(rec[8:14])})
+        out[t] = recs
+    return out
+
+
 def trainers(gd, rom, species_name_of):
     texts = parse_narc(rom.file("a/0/0/2"))
     names = gen5text.lines(texts[TXT_TRAINER_NAMES])
     classes = gen5text.lines(texts[TXT_TRAINER_CLASSES])
     tdata, tteams = parse_narc(rom.file(TRAINER_DATA)), parse_narc(rom.file(TRAINER_TEAMS))
     where = trainer_locations(rom)
+    overrides = trainer_overrides(rom, tdata, tteams)
+    calc_order = [0, 1, 2, 4, 5, 3]  # save order HP Atk Def Spe SpA SpD -> calc order HP Atk Def SpA SpD Spe
     out = []
     for i in range(1, min(len(tdata), len(tteams), len(names))):
         d, raw, name = tdata[i], tteams[i], names[i].strip()
@@ -122,8 +158,16 @@ def trainers(gd, rom, species_name_of):
             mon_name = species_name_of(sp, form)
             if not mon_name:
                 continue
-            team.append({"s": mon_name, "lv": level, "ab": b[1] >> 4, "iv": b[0] * 31 // 255,
-                         "item": clean(gd.item_name(item)) if item else "", "moves": [clean(m) for m in moves]})
+            mon = {"s": mon_name, "lv": level, "ab": b[1] >> 4, "iv": b[0] * 31 // 255,
+                   "item": clean(gd.item_name(item)) if item else "", "moves": [clean(m) for m in moves]}
+            recs = overrides.get(i, [])
+            rec = recs[k] if k < len(recs) else None
+            if rec:
+                if rec["nature"] < 25:
+                    mon["nat"] = clean(gd.natures[rec["nature"]])
+                mon["ivs"] = [rec["ivs"][x] for x in calc_order]
+                mon["evs"] = [rec["evs"][x] for x in calc_order]
+            team.append(mon)
         if not team:
             continue
         cls = classes[d[1]].strip() if d[1] < len(classes) else ""
