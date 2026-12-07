@@ -20,6 +20,8 @@
 <header class="topbar">
   <div class="brand"><img src="icon.png" alt="" width="28" height="28"><div><b>BB2 Damage Calc</b><small>Boundless Black 2 · <span class="credit">Created by MRLN</span></small></div></div>
   <span class="spacer"></span>
+  <label class="difficulty" title="Your game's difficulty. Challenge Mode adds levels to trainers' Pokémon (and Easy Mode takes them away), depending on where you fight them.">Difficulty
+    <select id="difficulty"><option value="Easy">Easy Mode</option><option value="Normal">Normal Mode</option><option value="Challenge">Challenge Mode</option></select></label>
   <span class="save-state" id="saveState"></span>
   <label class="filebtn primary" title="Read your party from your Boundless Black 2 save (.dsv or .sav). It stays on your computer.">Load your save…<input type="file" id="saveInput" accept=".dsv,.sav"></label>
   <button id="saveClear" hidden title="Remove your loaded team">Clear</button>
@@ -75,6 +77,10 @@
       <p class="hint">Trainer teams: levels, abilities, items, moves and IVs come from the ROM. "Normal" / "Challenge Mode" mark the two versions
         of Gym Leader, Elite Four and Champion teams; IVs come from each trainer's difficulty setting. Trainer Pokémon have no EVs, and their
         nature isn't stored in the ROM, so Hardy (neutral) is used.</p>
+      <p class="hint">Difficulty: like the game, Challenge Mode raises a trainer's levels by the amount set for the place you fight them
+        (+1 in Aspertia up to +5 in late areas) and Easy Mode lowers them; the Pokémon keep the stats of their original level, so only the
+        damage formula sees the new level. A Gym Leader / Elite Four "Challenge Mode" team always gets the bonus. Trainers whose battle
+        place couldn't be read from the game (mostly rivals) keep their ROM levels.</p>
       <p class="hint">“Load your save” reads your party from your .dsv / .sav file in this page; nothing is uploaded or kept after you close or reload it.</p>
     </section>
 

@@ -24,12 +24,21 @@
 
   /* ---------- trainers ---------- */
   const TRAINERS = D.trainers || [];
-  const trainerLabel = (t) => `${t.cls ? t.cls + " " : ""}${t.name}${t.mode ? " — " + t.mode : ""} · IVs ${t.iv}${t.double ? " · Double" : ""} (#${t.id})`;
+  const trainerLabel = (t) => `${t.cls ? t.cls + " " : ""}${t.name}${t.mode ? " — " + t.mode : ""}${t.place ? " · " + t.place : ""} · IVs ${t.iv}${t.double ? " · Double" : ""} (#${t.id})`;
+  /** Levels the game adds (Challenge Mode) or takes away (Easy Mode) for where this trainer is fought.
+      A trainer's own "Challenge Mode" copy is only used in Challenge Mode, so it always gets the bonus. */
+  function levelShift(t) {
+    if (t.cm === null || t.cm === undefined) return 0;
+    if (/Challenge/.test(t.mode)) return t.cm;
+    const d = state.difficulty || "Normal";
+    return d === "Challenge" ? t.cm : d === "Easy" ? -t.cm : 0;
+  }
   const trainerByLabel = new Map(TRAINERS.map((t) => [trainerLabel(t).toLowerCase(), t]));
   const trainerById = new Map(TRAINERS.map((t) => [t.id, t]));
   function loadTrainerMon(n, t, k) {
     const m = t.team[k], e = speciesEntry(m.s), s = state.sides[n];
-    s.species = m.s; s.level = m.lv; s.nature = "Hardy"; s.item = m.item || ""; s.status = ""; s.hpPct = 100;
+    const lv = Math.max(1, m.lv + levelShift(t));
+    s.species = m.s; s.level = lv; s.statLevel = lv !== m.lv ? m.lv : null; s.nature = "Hardy"; s.item = m.item || ""; s.status = ""; s.hpPct = 100;
     s.ability = e ? (m.ab >= 1 && m.ab <= 3 && e.abilities[m.ab - 1]) || e.abilities.find(Boolean) || "" : "";
     s.ivs = [0, 1, 2, 3, 4, 5].map(() => m.iv); s.evs = [0, 0, 0, 0, 0, 0]; s.boosts = [0, 0, 0, 0, 0, 0];
     s.moves = [0, 1, 2, 3].map((i) => m.moves[i] || ""); s.crit = [false, false, false, false]; s.hits = [0, 0, 0, 0];
@@ -44,7 +53,7 @@
     t.team.forEach((m, k) => {
       const b = document.createElement("button");
       b.className = "team-mon" + (s.trainerMon === k && s.species === m.s ? " on" : "");
-      b.innerHTML = `${esc(m.s)} <small>Lv ${m.lv}</small>`;
+      b.innerHTML = `${esc(m.s)} <small>Lv ${Math.max(1, m.lv + levelShift(t))}</small>`;
       b.title = [m.item && "@ " + m.item, m.moves.join(" / ")].filter(Boolean).join(" · ");
       b.onclick = () => { loadTrainerMon(n, t, k); fillSide(n); run(); };
       box.appendChild(b);
@@ -52,6 +61,17 @@
   }
 
   /* ---------- building engine objects ---------- */
+  /** Set the battle level without recalculating stats, and keep it that way through the engine's clones. */
+  function keepStats(p, level) {
+    const raw = { ...p.rawStats }, types = p.types.slice(), name = p.name;
+    p.level = level;
+    p.clone = function () {
+      const c = calc.Pokemon.prototype.clone.call(this);
+      c.rawStats = { ...raw }; c.stats = { ...this.stats }; c.level = level; c.types = types.slice(); c.name = name;
+      c.originalCurHP = this.originalCurHP; c.clone = this.clone;
+      return c;
+    };
+  }
   function makePokemon(st) {
     const e = speciesEntry(st.species);
     if (!e) return null;
@@ -67,9 +87,14 @@
       boosts: Object.fromEntries(STATS.slice(1).map((k, i) => [k, st.boosts[i + 1]])),
       abilityOn: st.abilityOn, overrides,
     };
+    // In Easy/Challenge Mode the game changes a trainer Pokémon's level but keeps the stats of its
+    // original level: build it at that level, then raise only the level the damage formula uses.
+    const statLevel = st.statLevel && st.statLevel !== st.level ? st.statLevel : null;
+    if (statLevel) opts.level = statLevel;
     const p = new calc.Pokemon(gen, tmpl || e.name, opts);
     p.types = e.types.slice(); p.species.types = e.types.slice();
     p.name = e.name;
+    if (statLevel) keepStats(p, st.level);
     p.originalCurHP = Math.max(1, Math.round((p.maxHP() * st.hpPct) / 100));
     return p;
   }
@@ -134,7 +159,7 @@
         </div>
       </div>
       <div class="grid2">
-        <label>Level</label><input id="s${n}-level" type="number" min="1" max="100">
+        <label>Level</label><div class="row"><input id="s${n}-level" type="number" min="1" max="100" class="num"> <span class="muted small" id="s${n}-lvnote"></span></div>
         <label>Nature</label><select id="s${n}-nature">${NATURES.map((x) => opt(x, x + natureNote(x))).join("")}</select>
         <label>Ability</label><div class="row"><select id="s${n}-ability"></select><label class="check small" title="For abilities that need a trigger (Flash Fire, Slow Start…)"><input type="checkbox" id="s${n}-abilityOn"> on</label></div>
         <label>Item</label><input id="s${n}-item" list="itemList" spellcheck="false" autocomplete="off">
@@ -208,7 +233,9 @@
     if (e && s.species !== prevSpecies) {  // new Pokémon: its first ability
       s.species = e.name; s.ability = e.abilities.find(Boolean) || "";
     } else s.ability = g("ability").value;
-    s.level = num(g("level"), 1, 100, 50); s.nature = g("nature").value; s.status = g("status").value;
+    const newLevel = num(g("level"), 1, 100, 50);
+    if (newLevel !== s.level || s.species !== prevSpecies) s.statLevel = null;
+    s.level = newLevel; s.nature = g("nature").value; s.status = g("status").value;
     s.hpPct = num(g("hp"), 1, 100, 100); s.item = g("item").value.trim(); s.abilityOn = g("abilityOn").checked;
     for (let i = 0; i < 6; i++) {
       s.ivs[i] = num(g("iv" + i), 0, 31, 31); s.evs[i] = num(g("ev" + i), 0, 252, 0);
@@ -247,6 +274,8 @@
       g("evleft").textContent = left >= 0 ? `${left} EVs left` : `${-left} EVs over the 510 limit`;
       g("evleft").classList.toggle("bad", left < 0);
       g("hpabs").textContent = p ? `${p.originalCurHP}/${p.maxHP()} HP` : "";
+      const sl = state.sides[n].statLevel, lvl = state.sides[n].level;
+      g("lvnote").textContent = sl && sl !== lvl ? `${lvl > sl ? "+" : ""}${lvl - sl} for ${lvl > sl ? "Challenge" : "Easy"} Mode · stats of Lv ${sl}` : "";
       for (let k = 0; k < 4; k++) {
         const m = movesByName.get((state.sides[n].moves[k] || "").toLowerCase()), info = g("mvinfo" + k), hs = g("hits" + k);
         const typed = state.sides[n].moves[k];
@@ -331,6 +360,17 @@
       });
     }
     fillField();
+    const dif = $("difficulty");
+    dif.value = state.difficulty || "Normal";
+    dif.onchange = () => {
+      state.difficulty = dif.value;
+      for (let n = 0; n < 2; n++) {  // reload a trainer Pokémon that's on screen, at the new level
+        const s = state.sides[n], t = trainerById.get(s.trainer);
+        if (t && s.trainerMon !== undefined && t.team[s.trainerMon] && t.team[s.trainerMon].s === s.species) loadTrainerMon(n, t, s.trainerMon);
+        fillSide(n);
+      }
+      run();
+    };
     $("field").addEventListener("change", () => { readField(); run(); });
     $("swap").onclick = () => { state.sides.reverse(); state.field.sides.reverse(); state.sel = [1 - state.sel[0], state.sel[1]]; fillSide(0); fillSide(1); fillField(); run(); };
     $("reset").onclick = () => { try { localStorage.removeItem("bb2calc.state"); } catch (e) { /* ignore */ } location.reload(); };

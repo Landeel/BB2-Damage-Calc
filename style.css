@@ -51,6 +51,7 @@ main { flex: 1; width: 100%; max-width: 1440px; margin: 0 auto; padding: 16px; }
 .filebtn.primary { background: var(--ice); color: var(--ice-ink); border-color: var(--ice); font-weight: 600; }
 .filebtn.primary:hover { background: #c4e6ff; }
 .filebtn input { display: none; }
+.difficulty { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; }
 .save-state { font-size: 12px; color: var(--muted); }
 .save-state.good { color: var(--ok); } .save-state.bad { color: var(--bad); }
 .myteam { padding-top: 6px; border-top: 1px dashed var(--line); align-items: center; }

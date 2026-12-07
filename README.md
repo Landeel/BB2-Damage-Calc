@@ -14,6 +14,9 @@ A damage calculator for the Pokémon Black 2 ROM hack **Boundless Black 2**, in 
 - **Trainer teams:** all 1,133 trainers from the ROM, with their difficulty next to the name: Normal or Challenge
   Mode (and Rematch) for Gym Leaders, the Elite Four and the Champion, plus each trainer's IVs. Pick a trainer, then
   click a team member to load its level, ability, item, moves and IVs.
+- **Difficulty:** pick Easy, Normal or Challenge Mode. As in the game, trainers' levels go up (Challenge) or down (Easy) by
+  the amount the game sets for the map where you fight them (zone header, top 3 bits of the u16 at 0x22), and their
+  stats stay those of the original level. Battle places come from the map NPCs and the maps' trainer-battle scripts.
 - **Your team:** "Load your save" reads your party from your `.dsv` / `.sav` (with the BB2 Save Editor's reader, in
   `js/save/`), right in the page. Click a Pokémon to load its level, nature, ability, item, IVs, EVs and moves. The
   team is only kept while the page is open: loading another save replaces it, and Clear or a reload removes it.

@@ -36,11 +36,69 @@ for a, b, c, d in ELITE:
     MODE_LABELS.update({a: "Normal", b: "Challenge Mode", c: "Rematch", d: "Rematch, Challenge Mode"})
 
 
+ZONE_HEADERS, ZONE_NPCS, SCRIPTS, TXT_MAP_NAMES = "a/0/1/2", "a/1/2/6", "a/0/5/6", 109
+SCRIPT_TRAINER_BATTLE = 0x85  # script command: trainer battle (u16 trainer, u16 second trainer, ...)
+
+
+def trainer_locations(rom):
+    """{trainer id: (map name, Easy/Challenge level offset)} for trainers whose map can be found.
+
+    The game adds the offset of the map (zone) the battle happens in to the trainer's levels in
+    Challenge Mode and subtracts it in Easy Mode (top 3 bits of the zone header's u16 at 0x22).
+    Overworld trainers are NPCs whose script is 3000 + trainer id; Gym Leaders, the Elite Four
+    and some story battles use the trainer-battle script command of their map. Battles that pick
+    the trainer through a variable (most rivals, some Team Plasma) are left without a location."""
+    hdr = parse_narc(rom.file(ZONE_HEADERS))[0]
+    zones = [hdr[i * 48:(i + 1) * 48] for i in range(len(hdr) // 48)]
+    map_names = gen5text.lines(parse_narc(rom.file("a/0/0/2"))[TXT_MAP_NAMES])
+    npc_files, scripts = parse_narc(rom.file(ZONE_NPCS)), parse_narc(rom.file(SCRIPTS))
+    by_npc_file, by_script = {}, {}
+    for z, h in enumerate(zones):
+        by_npc_file.setdefault(struct.unpack_from("<H", h, 0x16)[0], []).append(z)
+        by_script.setdefault(struct.unpack_from("<H", h, 6)[0], []).append(z)
+    found = {}
+
+    def add(trainer, zs):
+        for z in zs:
+            found.setdefault(trainer, []).append(z)
+    for k, e in enumerate(npc_files):
+        if len(e) < 8:
+            continue
+        base = 8 + e[4] * 20
+        for j in range(e[5]):
+            npc = e[base + j * 36:base + (j + 1) * 36]
+            if len(npc) == 36:
+                script = struct.unpack_from("<H", npc, 10)[0]
+                if 3000 <= script < 5000:
+                    add(script - 3000, by_npc_file.get(k, []))
+    npc_known = set(found)
+    for si, sc in enumerate(scripts):
+        zs = by_script.get(si)
+        if not zs:
+            continue
+        for p in range(len(sc) - 7):
+            if sc[p] == SCRIPT_TRAINER_BATTLE and sc[p + 1] == 0:
+                t1, t2, flags = struct.unpack_from("<3H", sc, p + 2)
+                if flags > 0xFF or t1 >= 1300 or t2 >= 1300:  # not really a battle command
+                    continue
+                for t in (t1, t2):
+                    if t and t not in npc_known:
+                        add(t, zs)
+    out = {}
+    for t, zs in found.items():
+        offs = [zones[z][0x23] >> 5 for z in zs]
+        off = max(set(offs), key=offs.count)
+        names = [map_names[zones[z][26]] for z in zs if (zones[z][0x23] >> 5) == off]
+        out[t] = (clean(max(set(names), key=names.count)), off)
+    return out
+
+
 def trainers(gd, rom, species_name_of):
     texts = parse_narc(rom.file("a/0/0/2"))
     names = gen5text.lines(texts[TXT_TRAINER_NAMES])
     classes = gen5text.lines(texts[TXT_TRAINER_CLASSES])
     tdata, tteams = parse_narc(rom.file(TRAINER_DATA)), parse_narc(rom.file(TRAINER_TEAMS))
+    where = trainer_locations(rom)
     out = []
     for i in range(1, min(len(tdata), len(tteams), len(names))):
         d, raw, name = tdata[i], tteams[i], names[i].strip()
@@ -69,8 +127,9 @@ def trainers(gd, rom, species_name_of):
         if not team:
             continue
         cls = classes[d[1]].strip() if d[1] < len(classes) else ""
+        place, offset = where.get(i, ("", None))
         out.append({"id": i, "cls": cls, "name": name, "mode": MODE_LABELS.get(i, ""), "iv": diff * 31 // 255,
-                    "double": d[2] != 0, "team": team})
+                    "double": d[2] != 0, "team": team, "place": place, "cm": offset})
     return out
 
 
