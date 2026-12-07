@@ -120,9 +120,10 @@
     const opt = (v, t) => `<option value="${esc(v)}">${esc(t)}</option>`;
     return `
       <div class="trainer-pick">
+        ${n === 0 ? `<div class="team myteam top" id="s${n}-myteam" hidden></div>` : ""}
         <input id="s${n}-trainer" list="trainerList" spellcheck="false" autocomplete="off" placeholder="Load a trainer's team… (type a name)" aria-label="Trainer">
         <div class="team" id="s${n}-team"></div>
-        <div class="team myteam" id="s${n}-myteam" hidden></div>
+        ${n === 0 ? "" : `<div class="team myteam" id="s${n}-myteam" hidden></div>`}
       </div>
       <div class="mon-head">
         <img class="sprite" id="s${n}-sprite" alt="">
@@ -242,8 +243,8 @@
     for (let n = 0; n < 2; n++) {
       const p = mons[n], g = (id) => $(`s${n}-${id}`);
       for (let i = 0; i < 6; i++) g("tot" + i).textContent = p ? p.stats[STATS[i]] : "";
-      const left = 508 - state.sides[n].evs.reduce((a, b) => a + b, 0);
-      g("evleft").textContent = left >= 0 ? `${left} EVs left` : `${-left} EVs over the 508 limit`;
+      const left = 510 - state.sides[n].evs.reduce((a, b) => a + b, 0);
+      g("evleft").textContent = left >= 0 ? `${left} EVs left` : `${-left} EVs over the 510 limit`;
       g("evleft").classList.toggle("bad", left < 0);
       g("hpabs").textContent = p ? `${p.originalCurHP}/${p.maxHP()} HP` : "";
       for (let k = 0; k < 4; k++) {
