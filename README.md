@@ -1,0 +1,28 @@
+# BB2 Damage Calc
+
+A damage calculator for the Pokémon Black 2 ROM hack **Boundless Black 2**, in the style of the
+[Pokémon Showdown damage calculator](https://calc.pokemonshowdown.com).
+
+**Use it here: https://landeel.github.io/BB2-Damage-Calc/**
+
+- **Boundless Black 2's own numbers:** every Pokémon's and form's base stats, types and abilities, and every
+  move's power, type and category, are taken from the hack's ROM (`data/bb2data.js`). For example, Gallade
+  has Sharpness, and moves the hack doesn't have are flagged.
+- **Battle rules:** the [Smogon damage calc](https://github.com/smogon/damage-calc) engine (MIT licence, in
+  `vendor/`) with Gen 9 mechanics: Fairy type, abilities, items, weather, terrain, screens, crits and more.
+  Hack-only abilities and items have no special effect in the calculation.
+- Forms and Megas (Mega Charizard X, White Kyurem, Hisuian Samurott, …), level, nature, IVs/EVs, boosts,
+  status, current HP, multi-hit moves, double battles, and a swap button.
+
+## Updating the data
+
+```
+python tools/extract.py "path/to/Boundless Black 2.nds"
+```
+
+This needs the [BB2 Save Editor](https://github.com/Landeel/BB2-Standalone-Save-Editor)'s `src` folder next to
+this repo (or set `BB2_EDITOR_SRC`). Only names and numbers are written; no graphics. Sprites shown on the page
+come from Pokémon Showdown.
+
+Created by MRLN. Also see the [BB2 Save Editor](https://landeel.github.io/BB2-Standalone-Save-Editor/) and the
+[BB2 Randomizer](https://landeel.github.io/BB2-Randomizer/).

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BB2 Damage Calc</title>
+<meta name="description" content="Damage calculator for the Pokémon Black 2 ROM hack Boundless Black 2, using the hack's own stats, types, abilities and move data.">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><img src="icon.png" alt="" width="28" height="28"><div><b>BB2 Damage Calc</b><small>Boundless Black 2 · <span class="credit">Created by MRLN</span></small></div></div>
+  <span class="spacer"></span>
+  <button id="swap" title="Swap the two Pokémon">⇄ Swap sides</button>
+  <button id="reset" title="Back to the starting Pokémon and settings">Reset</button>
+</header>
+
+<main>
+  <section class="results">
+    <div class="res-cols">
+      <div><div class="res-title" id="res0-title">Pokémon 1</div><div class="mvres-list" id="res0"></div></div>
+      <div><div class="res-title" id="res1-title">Pokémon 2</div><div class="mvres-list" id="res1"></div></div>
+    </div>
+    <div class="main-result" id="mainResult"></div>
+    <div class="rolls" id="rolls"></div>
+  </section>
+
+  <div class="cols">
+    <section class="panel side" id="side0"><h2>Pokémon 1</h2></section>
+
+    <section class="panel field" id="field">
+      <h2>Field</h2>
+      <label class="check"><input type="checkbox" id="f-doubles"> Double battle</label>
+      <div class="grid2">
+        <label>Weather</label>
+        <select id="f-weather"><option value="">None</option><option>Sun</option><option>Rain</option><option>Sand</option><option>Snow</option><option>Hail</option><option>Harsh Sunshine</option><option>Heavy Rain</option><option>Strong Winds</option></select>
+        <label>Terrain</label>
+        <select id="f-terrain"><option value="">None</option><option>Electric</option><option>Grassy</option><option>Psychic</option><option>Misty</option></select>
+      </div>
+      <label class="check"><input type="checkbox" id="f-gravity"> Gravity</label>
+      <div class="side-fx">
+        <div><h3>Pokémon 1's side</h3>
+          <label class="check"><input type="checkbox" id="f0-reflect"> Reflect</label>
+          <label class="check"><input type="checkbox" id="f0-lightscreen"> Light Screen</label>
+          <label class="check"><input type="checkbox" id="f0-veil"> Aurora Veil</label>
+          <label class="check"><input type="checkbox" id="f0-helping"> Helping Hand</label>
+          <label class="check"><input type="checkbox" id="f0-friendguard"> Friend Guard</label>
+          <label class="check"><input type="checkbox" id="f0-sr"> Stealth Rock</label>
+          <label class="check">Spikes <select id="f0-spikes"><option>0</option><option>1</option><option>2</option><option>3</option></select></label>
+        </div>
+        <div><h3>Pokémon 2's side</h3>
+          <label class="check"><input type="checkbox" id="f1-reflect"> Reflect</label>
+          <label class="check"><input type="checkbox" id="f1-lightscreen"> Light Screen</label>
+          <label class="check"><input type="checkbox" id="f1-veil"> Aurora Veil</label>
+          <label class="check"><input type="checkbox" id="f1-helping"> Helping Hand</label>
+          <label class="check"><input type="checkbox" id="f1-friendguard"> Friend Guard</label>
+          <label class="check"><input type="checkbox" id="f1-sr"> Stealth Rock</label>
+          <label class="check">Spikes <select id="f1-spikes"><option>0</option><option>1</option><option>2</option><option>3</option></select></label>
+        </div>
+      </div>
+      <p class="hint">Stats, types, abilities and move power come from Boundless Black 2. Battle rules follow the
+        Smogon calculator's Gen 9 mechanics (Fairy type, 1.5× critical hits); hack-only abilities and items have no special effect here.</p>
+    </section>
+
+    <section class="panel side" id="side1"><h2>Pokémon 2</h2></section>
+  </div>
+</main>
+
+<datalist id="speciesList"></datalist>
+<datalist id="moveList"></datalist>
+<datalist id="itemList"></datalist>
+
+<footer class="statusbar">
+  <span class="credit small">Created by MRLN</span>
+  <span class="muted small">Damage engine: <a href="https://github.com/smogon/damage-calc" target="_blank" rel="noopener">Smogon damage calc</a> (MIT)</span>
+  <span class="spacer"></span>
+  <a href="https://landeel.github.io/BB2-Standalone-Save-Editor/" target="_blank" rel="noopener" class="small">Save editor</a>
+  <a href="https://landeel.github.io/BB2-Randomizer/" target="_blank" rel="noopener" class="small">Randomizer</a>
+  <a href="https://github.com/Landeel/BB2-Damage-Calc" target="_blank" rel="noopener" class="small">GitHub</a>
+</footer>
+
+<script src="vendor/smogon-calc-data.min.js"></script>
+<script src="vendor/smogon-calc.min.js"></script>
+<script src="data/bb2data.js"></script>
+<script src="js/names.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
