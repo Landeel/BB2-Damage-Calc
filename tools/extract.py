@@ -18,6 +18,7 @@ from gamedata import GameData, MOVES_NARC  # noqa: E402
 from rom import NDSRom, parse_narc  # noqa: E402
 sys.path.insert(0, HERE)
 import gen5text  # noqa: E402
+from form_abilities import FORM_ABILITIES  # noqa: E402
 
 TYPES = ["Normal", "Fighting", "Flying", "Poison", "Ground", "Rock", "Bug", "Ghost", "Steel", "Fire",
          "Water", "Grass", "Electric", "Psychic", "Ice", "Dragon", "Dark", "Fairy"]
@@ -87,9 +88,9 @@ def trainer_locations(rom):
     out = {}
     for t, zs in found.items():
         offs = [zones[z][0x23] >> 5 for z in zs]
-        off = max(set(offs), key=offs.count)
+        off = max(dict.fromkeys(offs), key=offs.count)
         names = [map_names[zones[z][26]] for z in zs if (zones[z][0x23] >> 5) == off]
-        out[t] = (clean(max(set(names), key=names.count)), off)
+        out[t] = (clean(max(dict.fromkeys(names), key=names.count)), off)
     return out
 
 
@@ -194,6 +195,8 @@ def main():
         for a in p.abilities:
             n = gd.ability_name(a) if a else ""
             abil.append(clean(n) if n and n != "--" else "")
+        if (sp, form) in FORM_ABILITIES:
+            abil = [FORM_ABILITIES[sp, form], "", ""]
         return {"sp": sp, "form": form, "name": clean(name),
                 "bs": [b[0], b[1], b[2], b[4], b[5], b[3]],  # HP, Atk, Def, SpA, SpD, Spe
                 "types": t if t[0] != t[1] else t[:1], "abilities": abil, "gr": p.growth}

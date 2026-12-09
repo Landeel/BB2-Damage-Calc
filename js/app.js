@@ -211,14 +211,29 @@
     renderTeam(n);
   }
 
+  /** The ability for a side that just changed from Pokémon `was` to `now`: between forms of one species it
+      keeps an ability both have, and coming back from a Mega restores the one it had; otherwise its first. */
+  function pickAbility(s, was, now) {
+    const same = was && was.sp === now.sp;
+    if (!same) s.keptAbility = null;
+    else if (was.abilities.includes(s.ability) && was.abilities.filter(Boolean).length > 1) s.keptAbility = s.ability;
+    const keep = same ? [s.ability, s.keptAbility].find((a) => a && now.abilities.includes(a)) : null;
+    s.ability = keep || now.abilities.find(Boolean) || "";
+  }
+  /** Setups saved before Mega abilities were right: swap in the form's own ability. */
+  function fixAbility(s) {
+    const e = speciesEntry(s.species), base = e && D.species.find((x) => x.sp === e.sp && x.form === 0);
+    if (e && e.form && !e.abilities.includes(s.ability) && base.abilities.includes(s.ability)) pickAbility(s, base, e);
+  }
+
   function readSide(n) {
     const s = state.sides[n], g = (id) => $(`s${n}-${id}`), num = (el, lo, hi, d) => { const v = parseInt(el.value, 10); return isNaN(v) ? d : Math.max(lo, Math.min(hi, v)); };
     const prevSpecies = s.species;
     s.species = g("species").value.trim();
     const e = speciesEntry(s.species);
-    if (e && s.species !== prevSpecies) {  // new Pokémon: its first ability
-      s.species = e.name; s.ability = e.abilities.find(Boolean) || "";
-    } else s.ability = g("ability").value;
+    s.ability = g("ability").value;
+    if (e && e.name !== prevSpecies) { s.species = e.name; pickAbility(s, speciesEntry(prevSpecies), e); }
+    else if (e) s.species = e.name;
     const newLevel = num(g("level"), 1, 100, 50);
     if (newLevel !== s.level || s.species !== prevSpecies) s.listedLevel = null;
     s.level = newLevel; s.nature = g("nature").value; s.status = g("status").value;
@@ -323,6 +338,7 @@
     $("trainerList").innerHTML = TRAINERS.map((t) => `<option value="${esc(trainerLabel(t))}">${esc(t.team.map((m) => m.s).join(", "))}</option>`).join("");
     for (let n = 0; n < 2; n++) {
       const el = $(`side${n}`);
+      fixAbility(state.sides[n]);
       el.insertAdjacentHTML("beforeend", sideHTML(n));
       fillSide(n);
       el.addEventListener("change", (e) => {
